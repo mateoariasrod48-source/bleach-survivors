@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Seireitei Survivors</title>
+<style>
+:root{--ink:#dceaff;--cyan:#71c7ff;--gold:#ffd36a;--red:#ff4c67;--panel:rgba(8,13,28,.94)}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050816;color:var(--ink);font-family:Inter,Segoe UI,Arial,sans-serif;user-select:none}
+#game{display:block;width:100%;height:100%;cursor:crosshair}
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(35,62,108,.72),rgba(3,6,17,.96) 72%)}
+.screen.hidden{display:none}
+.panel{width:min(1100px,94vw);max-height:94vh;overflow:auto;border:1px solid rgba(156,199,255,.24);border-radius:18px;background:linear-gradient(150deg,rgba(15,27,51,.97),rgba(5,9,23,.97));box-shadow:0 24px 80px rgba(0,0,0,.55),inset 0 0 40px rgba(82,154,255,.05);padding:26px}
+h1,h2,h3,p{margin:.35em 0}.title{text-align:center;font-size:clamp(28px,5vw,54px);letter-spacing:.12em;text-shadow:0 0 24px #79baff}.subtitle{text-align:center;color:#9eb3d3}
+.race-grid,.card-grid,.shop-grid{display:grid;gap:14px}.race-grid{grid-template-columns:repeat(3,1fr)}.card-grid{grid-template-columns:repeat(3,1fr)}.shop-grid{grid-template-columns:repeat(4,1fr)}
+button{border:1px solid rgba(182,215,255,.28);border-radius:12px;color:#eaf4ff;background:linear-gradient(160deg,rgba(35,55,91,.92),rgba(12,20,42,.92));padding:12px 15px;font-weight:800;cursor:pointer;transition:.16s;box-shadow:0 7px 20px rgba(0,0,0,.18)}
+button:hover{transform:translateY(-2px);border-color:#95ceff;box-shadow:0 8px 25px rgba(91,173,255,.16)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.race-card{min-height:260px;text-align:left}.race-card strong{display:block;font-size:22px;margin:8px 0}.race-card.shinigami{border-color:#74bfff}.race-card hollow{border-color:#d0b2ff}.race-card.quincy{border-color:#72ebc8}
+.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.09);font-size:11px;margin:3px 3px 3px 0}
+.card{min-height:170px;text-align:left}.card .icon{font-size:34px}.card h3{color:#fff}.card p{color:#bac7dc;font-size:13px}.card.legendary{border-color:#ffd36a;background:linear-gradient(150deg,rgba(99,77,25,.9),rgba(20,22,38,.96))}
+#hud{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none}.hud-top{position:absolute;left:18px;right:18px;top:12px;display:flex;align-items:flex-start;justify-content:space-between}
+.bars{width:min(430px,48vw)}.bar{height:16px;border:1px solid rgba(190,220,255,.28);border-radius:20px;background:rgba(2,5,14,.78);overflow:hidden;margin-bottom:6px}.bar-fill{height:100%;width:100%;transition:width .12s}.hp{background:linear-gradient(90deg,#9a1d3b,#ff5b78)}.rei{background:linear-gradient(90deg,#315cbe,#76e0ff)}.ulti-ready{box-shadow:0 0 16px #91ddff}
+.stats{text-align:right;text-shadow:0 2px 6px #000;font-size:14px}.stats b{font-size:20px}
+#icons{position:absolute;left:18px;bottom:18px;display:flex;gap:6px}.icon-chip{width:42px;height:42px;border:1px solid rgba(170,210,255,.35);border-radius:10px;background:rgba(5,10,24,.86);display:grid;place-items:center;font-size:20px;box-shadow:0 4px 16px #000}
+#ultiBtn{position:absolute;right:18px;bottom:18px;width:112px;height:112px;border-radius:50%;pointer-events:auto;border:2px solid #6dbfff;background:radial-gradient(circle,#173b77 10%,#071127 70%);font-size:13px}.ready{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 32px #82cfff}}
+#pauseBtn{pointer-events:auto;margin-top:8px;padding:7px 10px}
+#levelText{position:absolute;left:50%;top:62px;transform:translateX(-50%);font-weight:900;letter-spacing:.12em;text-shadow:0 2px 8px #000}
+.top-actions{display:flex;justify-content:center;gap:12px;margin-top:16px}
+.level-panel{width:min(760px,92vw)}.level-panel h2{text-align:center}.level-panel .card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shikai-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shikai-card{min-height:150px}.shikai-card strong{display:block;font-size:16px}.shikai-card small{color:#9fb0cd}
+#banner{position:absolute;left:-120%;top:28%;width:120%;height:170px;transform:skewX(-12deg);display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(18,35,66,.93) 15%,rgba(70,145,205,.9) 75%,transparent);border-top:1px solid #9edcff;border-bottom:1px solid #9edcff}.banner-on{animation:banner 3.2s ease}
+#bannerText{transform:skewX(12deg);text-align:center;text-shadow:0 0 18px #fff}.banner-on #bannerText{font-size:clamp(25px,5vw,54px)}@keyframes banner{0%{left:-120%}12%,72%{left:-10%}100%{left:120%}}
+.toast{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:10px;background:rgba(4,8,20,.84);border:1px solid rgba(160,210,255,.3);opacity:0;transition:.25s}.toast.show{opacity:1}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.summary-grid div{padding:12px;border-radius:10px;background:rgba(255,255,255,.04)}
+.shop-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.1);padding:10px;border-radius:10px;background:rgba(255,255,255,.025)}.shop-row span{flex:1}
+@media(max-width:760px){.race-grid,.card-grid,.shop-grid,.summary-grid{grid-template-columns:1fr}.panel{padding:16px}.race-card{min-height:unset}.bars{width:58vw}.icon-chip{width:36px;height:36px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="bars">
+      <div class="bar"><div id="hpBar" class="bar-fill hp"></div></div>
+      <div id="reiBarWrap" class="bar"><div id="reiBar" class="bar-fill rei"></div></div>
+    </div>
+    <div class="stats"><b id="time">00:00</b><br><span id="kills">0 bajas</span><br><span id="level">Lv. 1</span><button id="pauseBtn">II Pausa</button></div>
+  </div>
+  <div id="levelText"></div>
+  <div id="icons"></div>
+  <button id="ultiBtn">ULTI<br><span id="ultiStatus">VACÍO</span></button>
+</div>
+<div id="banner"><div id="bannerText"></div></div>
+<div id="toast" class="toast"></div>
+
+<div id="raceScreen" class="screen">
+  <div class="panel">
+    <h1 class="title">SEIREITEI SURVIVORS</h1>
+    <p class="subtitle">Elige tu naturaleza espiritual · La amenaza avanza con el tiempo</p>
+    <div class="race-grid">
+      <button class="race-card shinigami" data-race="shinigami"><h2>SHINIGAMI</h2><strong>Zanjutsu + Kidō</strong><p>Corte equilibrado, ondas espirituales y Bankai adaptado a su Shikai.</p><span class="tag">Alcance medio</span><span class="tag">Despertar Shikai</span></button>
+      <button class="race-card hollow" data-race="hollow"><h2>HOLLOW / ARRANCAR</h2><strong>Cero implacable</strong><p>Daño brutal, regeneración y embestidas de Resurrección.</p><span class="tag">Tanque/DPS</span><span class="tag">Robo de vida</span></button>
+      <button class="race-card quincy" data-race="quincy"><h2>QUINCY</h2><strong>Reishi perforante</strong><p>Alta cadencia, críticos y lluvia de flechas de Vollständig.</p><span class="tag">Rango</span><span class="tag">Perforación</span></button>
+    </div>
+    <div class="top-actions"><button id="openShop">ALMACÉN DE ALMAS</button><span id="fragmentsTop"></span></div>
+  </div>
+</div>
+
+<div id="levelScreen" class="screen hidden"><div class="panel level-panel"><h2 id="levelTitle">Aumenta tu poder</h2><div id="levelCards" class="card-grid"></div></div></div>
+<div id="shikaiScreen" class="screen hidden"><div class="panel"><h2 style="text-align:center">DESPERTAR SHIKAI · NIVEL 15</h2><p class="subtitle">Elige una Zanpakutō. Esta decisión es permanente durante la run.</p><div id="shikaiGrid" class="card-grid shikai-grid"></div></div></div>
+<div id="pauseScreen" class="screen hidden"><div class="panel"><h2>Pausa · Estado espiritual</h2><div id="buildInfo"></div><div class="top-actions"><button id="resumeBtn">CONTINUAR</button><button id="manualToggle">Apuntado: AUTO</button></div></div></div>
+<div id="deathScreen" class="screen hidden"><div class="panel"><h2>La alma se ha disipado</h2><div id="summary" class="summary-grid"></div><div class="top-actions"><button id="retryBtn">NUEVA RUN</button><button id="shopFromDeath">ALMACÉN</button></div></div></div>
+<div id="shopScreen" class="screen hidden"><div class="panel"><h2>Almacén de Almas</h2><p>Fragmentos: <b id="fragmentsShop">0</b></p><div id="shopGrid" class="shop-grid"></div><div class="top-actions"><button id="closeShop">VOLVER</button><button id="refundShop">REEMBOLSAR TODO</button></div></div></div>
+<script>
+'use strict';
+// === Config ===
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+function el(id){return document.getElementById(id)}
+const METAKEY='seireiteiSurvivorsMetaV1';
+let meta=JSON.parse(localStorage.getItem(METAKEY)||'{}'); meta.fragments=(meta.fragments||0);meta.upgrades=meta.upgrades||{};
+const upgradeDefs=[
+ ['vitality','Vitalidad espiritual',45,'+15 vida máxima'],['damage','Presencia',55,'+8% daño base'],['reiatsu','Cristales Reiatsu',65,'+12% ganancia de Reiatsu'],
+ ['move','Shunpo',40,'+8% velocidad'],['regen','Curación',50,'+0.4 regeneración/s'],['armor','Hierro espiritual',70,'-5% daño recibido'],
+ ['slots','Hueco de arma',300,'+1 arma inicial por run'],['shinigami','Afinidad Shinigami',180,'+12% daño Shinigami'],['hollow','Afinidad Hollow',180,'+12% daño Hollow'],['quincy','Afinidad Quincy',180,'+12% daño Quincy']
+];
+let game=null,keys={},manualAim=false,mouse={x:W/2,y:H/2};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventEvent?.();activateUlti()}if(e.key.toLowerCase()==='p'||e.key==='Escape')togglePause()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);canvas.addEventListener('mousemove',e=>{mouse.x=e.offsetX;mouse.y=e.offsetY});canvas.addEventListener('mousedown',()=>{if(game&&game.running&&game.player.race==='shinigami'){}});
+
+// === Content data ===
+const ZANPAKUTO=[
+ {id:'zangetsu',name:'Zangetsu',owner:'Ichigo',hue:'#2f79ff',icon:'◢',abi:'Getsuga Tenshō',desc:'Onda negra/azul penetrante y enorme.'},
+ {id:'senbonzakura',name:'Senbonzakura',owner:'Byakuya',hue:'#f39dd5',icon:'✿',abi:'Lluvia de pétalos',desc:'Pétalos persistentes que persiguen y rodean.'},
+ {id:'hyourinmaru',name:'Hyōrinmaru',owner:'Tōshirō',hue:'#78d9ff',icon:'❄',abi:'Dragón de hielo',desc:'Estelas heladas; congelan y ralentizan.'},
+ {id:'kyoka',name:'Kyōka Suigetsu',owner:'Aizen',hue:'#a88cff',icon:'◉',abi:'Ilusión perfecta',desc:'Confunde enemigos y eleva críticos.'},
+ {id:'zabimaru',name:'Zabimaru',owner:'Renji',hue:'#d53b55',icon:'⌁',abi:'Látigo segmentado',desc:'Cadena que rebota entre múltiples enemigos.'},
+ {id:'shinso',name:'Shinsō',owner:'Gin',hue:'#d9ecff',icon:'➤',abi:'Disparo retráctil',desc:'Estocada ultrarrápida que cruza la pantalla.'},
+ {id:'nozarashi',name:'Nozarashi',owner:'Zaraki',hue:'#9aa9a8',icon:'⚔',abi:'Corte brutal',desc:'Gran área frontal; más daño con poca vida.'},
+ {id:'ashisogi',name:'Ashisogi Jizō',owner:'Mayuri',hue:'#9ee45e',icon:'☣',abi:'Gas tóxico',desc:'Nubes venenosas con daño continuo.'},
+ {id:'benihime',name:'Benihime',owner:'Urahara',hue:'#ff4d70',icon:'◈',abi:'Nake, Benihime',desc:'Onda roja explosiva y escudo sanguíneo.'},
+ {id:'suzumebachi',name:'Suzumebachi',owner:'Soi Fon',hue:'#a35aff',icon:'♠',abi:'Hōmonka',desc:'Marca y ejecuta al segundo golpe.'},
+ {id:'ryujin',name:'Ryūjin Jakka',owner:'Yamamoto',hue:'#ff8a24',icon:'♨',abi:'Muro de llamas',desc:'Aura solar y fuego continuo de área.'},
+ {id:'sakanade',name:'Sakanade',owner:'Shinji',hue:'#ec85bb',icon:'↶',abi:'Mundo invertido',desc:'Invierte movimiento cercano y reduce defensa.'}
+];
+const BANKAI={
+ zangetsu:{name:'Tensa Zangetsu',desc:'Getsugas ultrarrápidos, dash y velocidad extrema',hue:'#3a90ff'},
+ senbonzakura:{name:'Senbonzakura Kageyoshi',desc:'Pétalos massivos en toda la pantalla',hue:'#ff86c8'},
+ hyourinmaru:{name:'Daiguren Hyōrinmaru',desc:'Congela la pantalla en una tormenta absoluta',hue:'#74dcff'},
+ kyoka:{name:'Kyōka Suigetsu: Banco',desc:'El mundo obedece una ilusión perfecta',hue:'#ad8cff'},
+ zabimaru:{name:'Hihiō Zabimaru',desc:'Serpiente encadenada con área devastadora',hue:'#d83f66'},
+ shinso:{name:'Kamishini no Yari',desc:'Cada disparo alcanza distancias infinitas',hue:'#dbeeff'},
+ nozarashi:{name:'Nozarashi Bankai',desc:'Corte brutal continuo y devastación frontal',hue:'#bac8c5'},
+ ashisogi:{name:'Konjiki Ashisogi Jizō',desc:'Veneno metabólico que desintegra al enemigo',hue:'#b9ef57'},
+ benihime:{name:'Kinjō Benihime',desc:'Explosiones rojas y escudos sanguíneos masivos',hue:'#ff335f'},
+ suzumebachi:{name:'Jakuhō Raikōben',desc:'Dos golpes letales con cohete espiritual',hue:'#b75cff'},
+ ryujin:{name:'Zanka no Tachi',desc:'Aura solar, quema todo y niega daño',hue:'#ff9d27'},
+ sakanade:{name:'Sakanade: Reversión',desc:'Inversión total y defensa abolida',hue:'#f28bc4'}
+};
+
+// === Entities ===
+class Player{
+ constructor(race){
+  this.x=W/2;this.y=H/2;this.r=15;this.race=race;this.level=1;this.xp=0;this.nextXp=18;
+  this.hp=110+(meta.upgrades.vitality||0)*15;this.maxHp=this.hp;this.speed=210+(meta.upgrades.move||0)*16;
+  this.regen=.15+(meta.upgrades.regen||0)*.4;this.armor=(meta.upgrades.armor||0)*.05;
+  this.inv=0;this.kills=0;this.coolMod=1;this.area=1;this.damage=1+(meta.upgrades.damage||0)*.08;this.projectile=1;this.crit=.05;this.magnet=110;
+  this.weapons={};this.passives={};this.ultimate=0;this.ultiMax=100;this.awakened=false;this.shikai=null;
+  this.trails=[];this.facing={x:1,y:0};this.manual=false;
+  if(race==='shinigami'){this.weapons.zanjutsu={lv:1,cd:0,type:'zanjutsu'}}
+  if(race==='hollow'){this.maxHp*=1.35;this.hp=this.maxHp;this.speed*=.92;this.damage*=1.25;this.weapons.cero={lv:1,cd:0,type:'cero'}}
+  if(race==='quincy'){this.speed*=1.08;this.crit+=.12;this.weapons.reishi={lv:1,cd:0,type:'reishi'}}
+ }
+ addPassive(id){this.passives[id]=(this.passives[id]||0)+1}
+ xpGain(n){this.xp+=n;if(this.xp>=this.nextXp){this.xp-=this.nextXp;this.level++;this.nextXp=Math.floor(this.nextXp*1.28+10);openLevelMenu()}}
+}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function angleTo(a,b){return Math.atan2(b.y-a.y,b.x-a.x)}
+function rand(a,b){return a+Math.random()*(b-a)}
+
+// === Game core ===
+function newGame(race){
+ race=race||'shinigami';game={running:true,paused:false,time:0,spawn:0,spawnRate:1,enemyCount:0,bossEvery:60,nextBoss:60,
+  player:new Player(race),enemies:[],projectiles:[],particles:[],damageTexts:[],gems:[],pickups:[],bank:true,
+  shake:0,flash:0,screenTint:0,ultiTime:0,lastFrame:performance.now(),weaponDamage:{},bankaiUnlocked:false,
+  shikaiSelected:race==='shinigami'?false:true};
+ el('raceScreen').classList.add('hidden');el('deathScreen').classList.add('hidden');el('shopScreen').classList.add('hidden');el('hud').classList.remove('hidden');
+ updateIcons();
+ requestAnimationFrame(loop);
+}
+function loop(now){
+ if(!game||!game.running)return;
+ let dt=Math.min(.033,(now-game.lastFrame)/1000||.016);game.lastFrame=now;
+ if(!game.paused){update(dt)}
+ render();if(game.running)requestAnimationFrame(loop);
+}
+function togglePause(){
+ if(!game||!game.running)return;if(el('levelScreen').classList.contains('hidden')===false||el('shikaiScreen').classList.contains('hidden')===false)return;
+ game.paused=!game.paused;el('pauseScreen').classList.toggle('hidden',!game.paused);if(game.paused)renderBuild();
+}
+function activateUlti(){
+ if(!game||game.paused)return;
+ if(game.player.level<35)return;
+ if(game.player.race==='shinigami'&&!game.player.awakened)return;
+ if(game.player.ultimate<game.player.ultiMax)return;
+ game.player.ultimate=0;game.ultiTime=6;game.screenTint=1.2;game.shake=18;game.flash=.8;
+ banner(game.player.shikai?'BANKAI · '+BANKAI[game.player.shikai.id].name:'BANKAI');
+ const p=game.player;if(p.shikai){bankaiEffect(p.shikai.id)}else if(p.race==='hollow'){hollowUlti()}else if(p.race==='quincy'){quincyUlti()}
+}
+
+// === Movement / combat ===
+function nearestEnemy(origin,max=Infinity){
+ let best=null,bestD=max;for(const e of game.enemies){let d=dist(origin,e);if(d<bestD){best=e;bestD=d}}return best;
+}
+function spawnEnemy(type='hollow',elite=false,boss=false){
+ const a=Math.random()*Math.PI*2,r=rand(Math.max(W,H)*.58,Math.max(W,H)*.72);
+ let e={x:game.player.x+Math.cos(a)*r,y:game.player.y+Math.sin(a)*r,r:elite?22:boss?42:13,vx:0,vy:0,hue:'#b8c1d8',hit:0,slow:0,confused:0,mark:0,defense:1,poison:0,burn:0};
+ if(type==='menos'){Object.assign(e,{r:30,hp:180+game.time*2,spd:48,dmg:18,hue:'#d7d4cc',elite:true})}
+ else if(type==='quincy'){Object.assign(e,{r:15,hp:38+game.time*.8,spd:95,dmg:9,hue:'#72e0c2',ranged:true,cd:rand(1,3),elite:false})}
+ else if(type==='boss'){Object.assign(e,{r:48,hp:1500+game.time*12,spd:38,dmg:24,hue:'#a96bff',boss:true,elite:true,cd:3,phase:0})}
+ else{Object.assign(e,{r:elite?21:13,hp:(elite?110:22)+game.time*.72,spd:(elite?58:75)+rand(-12,18),dmg:(elite?15:7)+game.time*.025,hue:elite?'#d9c56a':'#eef4ff',elite})}
+ e.maxHp=e.hp;game.enemies.push(e);
+}
+function hurtEnemy(e,amount,opts={}){
+ if(!e||e.dead)return;
+ let crit=opts.crit||Math.random()<game.player.crit;if(crit)amount*=2;
+ amount*=e.defense||1;if(opts.poison)amount*=.65;if(opts.burn)amount*=.8;
+ e.hp-=amount;e.hit=.12;if(opts.slow)e.slow=opts.slow;if(opts.freeze)e.slow=opts.freeze;
+ if(opts.lifeSteal)game.player.hp=Math.min(game.player.maxHp,game.player.hp+amount*opts.lifeSteal);
+ if(opts.mark)e.mark=2;
+ if(opts.dmgKey)game.weaponDamage[opts.dmgKey]=(game.weaponDamage[opts.dmgKey||'Outros']||0)+amount;
+ addDamageText(e.x,e.y-rand(4,14),Math.round(amount),opts.color||(crit?'#ffe56b':opts.poison?'#9eff64':opts.burn?'#ff8c48':'#fff'),crit);
+ if(opts.knock){let a=opts.knockAngle||0;e.vx+=Math.cos(a)*opts.knock;e.vy+=Math.sin(a)*opts.knock}
+ if(opts.suzumebachi){
+  e.mark=(e.mark||0)+1;if(e.mark>=2){let exec=e.boss?e.hp*.06:999999;e.hp-=exec;game.weaponDamage['Suzumebachi']=(game.weaponDamage['Suzumebachi']||0)+exec;flash(e.x,e.y)}
+ }
+ if(e.hp<=0)killEnemy(e);
+}
+function killEnemy(e){
+ if(e.dead)return;e.dead=true;game.player.kills++;game.player.ultimate=Math.min(game.player.ultiMax,game.player.ultimate+(e.boss?28:e.elite?8:2.2)*(1+(meta.upgrades.reiatsu||0)*.12));
+ game.gems.push({x:e.x,y:e.y,r:5,vx:rand(-25,25),vy:rand(-25,25,val=>0),val:e.boss?12:e.elite?7:4});
+ if(Math.random()<.025)game.pickups.push({x:e.x,y:e.y,type:'heal',r:8});
+ burst(e.x,e.y,e.hue,12);
+}
+
+// === Weapons ===
+function fireProjectile(x,y,a,speed,life,r,color,opts={}){const trailColor=opts.trail;game.projectiles.push({x,y,a,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life,r,color,trail:[],trailColor:typeof trailColor==='string'?trailColor:null,pen:opts.pen||0,pierced:new Set(),...opts,trail:[]})}
+function updatePlayer(dt){
+ const p=game.player;if(p.inv>0)p.inv-=dt;p.regen&&game.ultiTime>0;
+ p.hp=Math.min(p.maxHp,p.hp+p.regen*dt);
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;p.x+=dx*p.speed*dt;p.y+=dy*p.speed*dt;p.facing={x:dx,y:dy}}
+ p.x=Math.max(25,Math.min(W-25,p.x));p.y=Math.max(25,Math.min(H-25,p.y));
+ if(p.trails.length>80)p.trails.shift();p.trails.push({x:p.x,y:p.y,life:.25});
+ updateWeapons(dt);
+}
+function updateWeapons(dt){
+ const p=game.player;
+ if(p.race==='shinigami'){
+  const z=p.weapons.zanjutsu;if(z){z.cd-=dt;if(z.cd<=0){zanjutsu(p,z.lv);z.cd=Math.max(.18,.72-z.lv*.055)/p.coolMod}}
+  for(const [id,w] of Object.entries(p.weapons)){if(id==='zanjutsu')continue;weaponFire(id,w)}
+ }
+ if(p.race==='hollow'){let w=p.weapons.cero;w.cd-=dt;if(w.cd<=0){cero(w.lv);w.cd=Math.max(.42,1.05-w.lv*.06)/p.coolMod}}
+ if(p.race==='quincy'){let w=p.weapons.reishi;w.cd-=dt;if(w.cd<=0){reishi(w.lv);w.cd=Math.max(.12,.38-w.lv*.018)/p.coolMod}}
+ // passive area effects
+ if(p.passives.toxic)toxicAura(dt,p.passives.toxic);if(p.passives.magnet)p.magnet=110+p.passives.magnet*70;
+}
+function getAim(){
+ const p=game.player;let e=nearestEnemy(p,W*0.9);
+ if(!manualAim&&e)return angleTo(p,e);
+ return Math.atan2(mouse.y-p.y,mouse.x-p.x);
+}
+function zanjutsu(p,lv){
+ let a=getAim(),range=58+lv*8;
+ slash(p.x,p.y,a,range,7+lv*3,'#dcecff','zanjutsu');
+ if(lv>=3&&Math.random()<.45)slash(p.x,p.y,a+.22,range*.85,5+lv*2,'#86c8ff','zanjutsu');
+ if(p.level>=5&&lv>=4){for(let i=-2;i<=2;i++)slash(p.x,p.y,a+i*.14,range*.9,4+lv,'#9dd8ff','barrage')}
+}
+function slash(x,y,a,range,dmg,color,key){
+ let hit=false;for(const e of game.enemies){let ang=Math.atan2(e.y-y,e.x-x),ad=Math.abs(((ang-a+Math.PI*3)%(Math.PI*2))-Math.PI);if(dist({x,y},e)<range+e.r&&ad<.58)hurtEnemy(e,dmg*pAt('damage')*(1+(game.player.level>=15?.12:0)),{crit:true,dmgKey:key,color})}
+ game.particles.push({type:'slash',x,y,a,life:.16,max:.16,range,color});
+}
+function pAt(){return game.player.damage*(1+(meta.upgrades.shinigami||0)*.12)}
+function weaponFire(id,w){
+ w.cd=(w.cd||0)-.016;if(w.cd>0)return;
+ const p=game.player,a=getAim();
+ if(id==='byakurai'){w.cd=2.2-w.lv*.18;byakurai(w.lv)}
+ else if(id==='shakkaho'){w.cd=3.3-w.lv*.24;shakkaho(w.lv)}
+ else if(id==='raikoho'){w.cd=5-w.lv*.38;raikoho(w.lv)}
+ else if(id==='kurohitsugi'){w.cd=14-w.lv*.9;kurohitsugi(w.lv)}
+ else if(id==='goryutenmetsu'){w.cd=12-w.lv;goryutenmetsu(w.lv)}
+ else if(id==='rikujokoro'){w.cd=9-w.lv*.6;rikujokoro(w.lv)}
+ else if(id==='barrage'){w.cd=1.2-w.lv*.08;barrage(w.lv)}
+ else if(id==='zangetsu')getsuga(w.lv)
+ else if(id==='senbonzakura')petals(w.lv)
+ else if(id==='hyourinmaru')iceDragon(w.lv)
+ else if(id==='kyoka')illusion(w.lv)
+ else if(id==='zabimaru')zabimaru(w.lv)
+ else if(id==='shinso')shinso(w.lv)
+ else if(id==='nozarashi')nozarashi(w.lv)
+ else if(id==='ashisogi')toxicCloud(w.lv,p.x,p.y)
+ else if(id==='benihime')benihime(w.lv)
+ else if(id==='suzumebachi')suzumebachi(w.lv)
+ else if(id==='ryujin')ryujin(w.lv)
+ else if(id==='sakanade')sakanade(w.lv)
+}
+// make coolDown independent of loop dt
+function cero(lv){let a=getAim();fireProjectile(game.player.x,game.player.y,a,380,1.8,lv>=4?18:13,'#8a49ff',{pierce:lv>=3?2:0,dmg:18*lv*pAt(),dmgKey:'Cero',lifeSteal:.04})}
+function reishi(lv){let a=getAim();for(let i=0;i<game.player.projectile;i++)fireProjectile(game.player.x,game.player.y,a+(i-(game.player.projectile-1)/2)*.035,620,1.7,3,'#72e6c5',{dmg:8*lv*pAt(),dmgKey:'Reishi',pierce:99})}
+function barrage(lv){let a=getAim();for(let i=-2;i<=2;i++)slash(game.player.x,game.player.y,a+i*.11,70+lv*5,(7+lv*3)*pAt(),'#bbdfff','Barrage')}
+function byakurai(lv){let p=game.player,a=getAim();for(let i=0;i<1;i++){game.particles.push({type:'beam',x:p.x,y:p.y,a,life:.24,max:.24,color:'#75afff',width:18+lv*2})};for(const e of game.enemies){let ang=angleTo(p,e),ad=Math.abs(((ang-a+Math.PI*3)%(Math.PI*2))-Math.PI);if(ad<.09&&dist(p,e)<W*.9)hurtEnemy(e,(24+lv*12)*pAt(),{crit:true,dmgKey:'Hadō #4 Byakurai',color:'#72baff'})}}
+function shakkaho(lv){let a=getAim();fireProjectile(game.player.x,game.player.y,a,330,2,lv>=4?20:15,'#ff6b45',{dmg:(18+lv*9)*pAt(),dmgKey:'Hadō #31 Shakkahō',explode:lv>=3?85:68})}
+function raikoho(lv){game.shake=8;game.flash=.25;for(const e of game.enemies){if(dist(game.player,e)<260+lv*18){hurtEnemy(e,(32+lv*13)*pAt(),{dmgKey:'Hadō #63 Raikōhō',slow:2,color:'#9eeaff'});e.vx+=rand(-60,60);e.vy+=rand(-60,60)}}}
+function kurohitsugi(lv){const target=nearestEnemy(game.player);if(!target)return;game.shake=18;game.flash=.55;game.particles.push({type:'box',x:target.x,y:target.y,r:120+lv*18,life:1.6,max:1.6});for(const e of game.enemies){if(dist(e,target)<150+lv*25)hurtEnemy(e,(70+lv*42)*pAt(),{dmgKey:'Hadō #90 Kurohitsugi',slow:1.5,color:'#b19cff'})}}
+function goryutenmetsu(lv){for(let i=0;i<3+lv;i++){let a=i*Math.PI*2/(3+lv)+game.time*.7;fireProjectile(game.player.x,game.player.y,a,520,2.8,lv>=4?13:9,'#50baff',{dmg:(20+lv*8)*pAt(),dmgKey:'Hadō #99 Goryūtenmetsu',pen:99,zigzag:true})}}
+function rikujokoro(lv){const target=nearestEnemy(game.player);if(!target)return;for(const e of game.enemies){if(dist(e,target)<240+lv*20){e.slow=5+(lv*.4);e.confused=1.5;hurtEnemy(e,(8+lv*4)*pAt(),{dmgKey:'Bakudō #61 Rikujōkōrō',slow:5,color:'#dbeaff'})}}game.particles.push({type:'riku',x:target.x,y:target.y,r:240,life:.8,max:.8})}
+
+// === 12 Shikai ===
+function getsuga(lv){let a=getAim();fireProjectile(game.player.x,game.player.y,a,game.ultiTime?620:430,2.2,lv>=4?24:18,'#4a91ff',{dmg:(38+lv*18)*pAt(),dmgKey:'Getsuga Tenshō',pen:99,trail:'#dceaff'})}
+function petals(lv){for(let i=0;i<5+lv*3;i++){let a=i*Math.PI*2/(5+lv*3)+game.time*1.5,r=75+lv*10;game.projectiles.push({x:game.player.x+Math.cos(a)*r,y:game.player.y+Math.sin(a)*r,vx:0,vy:0,r:5,life:2.5,lifeMax:2.5,color:'#ff97cd',dmg:(10+lv*5)*pAt(),dmgKey:'Lluvia de pétalos',homing:true,orbit:true,angle:a,pen:1,pierced:new Set()})}}
+function iceDragon(lv){let a=getAim();fireProjectile(game.player.x,game.player.y,a,300,3.5,lv>=4?22:16,'#82ddff',{dmg:(24+lv*12)*pAt(),dmgKey:'Dragón de hielo',freeze:2.5+lv*.25,explode:90})}
+function illusion(lv){game.player.crit+=.01*lv;for(const e of game.enemies){if(dist(game.player,e)<280){e.confused=3+lv*.5;hurtEnemy(e,(5+lv*2)*pAt(),{dmgKey:'Ilusión perfecta',crit:true,color:'#b18cff'})}}}
+function zabimaru(lv){let target=nearestEnemy(game.player,330+lv*25);if(!target)return;let prev=target,chain=[target];for(let i=0;i<2+lv;i++){let next=null,best=120;for(const e of game.enemies){if(chain.includes(e)||e.dead)continue;let d=dist(prev,e);if(d<best){next=e;best=d}}if(next){chain.push(next);prev=next}}prev=game.player;for(const e of chain){hurtEnemy(e,(16+lv*8)*pAt(),{dmgKey:'Zabimaru',color:'#ef5571',knock:160,knockAngle:angleTo(game.player,e)});game.particles.push({type:'line',x1:prev.x,y1:prev.y,x2:e.x,y2:e.y,life:.18,max:.18,color:'#dc4a67'});prev=e}}
+function shinso(lv){let a=getAim();game.particles.push({type:'beam',x:game.player.x,y:game.player.y,a,life:.28,max:.28,color:'#dbeeff',width:9+lv*2});for(const e of game.enemies){let ang=angleTo(game.player,e),ad=Math.abs(((ang-a+Math.PI*3)%(Math.PI*2))-Math.PI);if(ad<.035)hurtEnemy(e,(45+lv*25)*pAt(),{dmgKey:'Shinsō',crit:true,color:'#efffff'})}}
+function nozarashi(lv){let a=getAim(),hpPct=game.player.hp/game.player.maxHp,extra=1+(1-hpPct)*1.8;slash(game.player.x,game.player.y,a,150+lv*10,(60+lv*25)*pAt()*extra,'#c2cfcc','Nozarashi');game.shake=10}
+function toxicCloud(lv,x,y){game.particles.push({type:'toxic',x,y,r:62+lv*12,life:5+lv,max:5+lv,lv})}
+function toxicAura(dt,lv){for(const e of game.enemies){if(dist(game.player,e)<50+lv*15)hurtEnemy(e,(2+lv)*pAt()*dt,{poison:true,dmgKey:'Ashisogi Jizō',color:'#a6ff65'})}}
+function benihime(lv){let a=getAim();fireProjectile(game.player.x,game.player.y,a,360,1.5,18,'#ff365f',{dmg:(38+lv*16)*pAt(),dmgKey:'Benihime',explode:100+lv*12});if(Math.random()<.12+lv*.04){game.player.hp=Math.min(game.player.maxHp,game.player.hp+12+lv*4);game.player.inv=.25}}
+function suzumebachi(lv){let target=nearestEnemy(game.player,240+lv*20);if(target)hurtEnemy(target,(22+lv*11)*pAt(),{dmgKey:'Suzumebachi',suzumebachi:true,color:'#bd76ff'})}
+function ryujin(lv){for(const e of game.enemies){if(dist(game.player,e)<100+lv*15)hurtEnemy(e,(12+lv*7)*pAt()*.35,{burn:1.2,dmgKey:'Ryūjin Jakka',burnFlag:true,color:'#ff9a3d'})}}
+function sakanade(lv){for(const e of game.enemies){if(dist(game.player,e)<240+lv*20){e.confused=2+lv*.5;e.defense=Math.max(.55,e.defense-.04*lv);let a=Math.atan2(e.y-game.player.y,e.x-game.player.x);e.vx-=Math.cos(a)*30;e.vy-=Math.sin(a)*30}}}
+
+// === Projectile / enemy update ===
+function update(dt){
+ updatePlayer(dt);game.time+=dt;game.spawn-=dt;game.spawnRate=Math.max(.16,.85-game.time/180);
+ if(game.spawn<=0){game.spawn=game.spawnRate;let type='hollow',elite=Math.random()<Math.min(.22,.06+game.time/900);if(game.time>40&&Math.random()<.12)type='menos';if(game.time>25&&Math.random()<.12)type='quincy';spawnEnemy(type,elite)}
+ if(game.time>=game.nextBoss){game.nextBoss+=game.bossEvery;spawnEnemy('boss',true,true)}
+ // gems
+ for(const g of game.gems){let d=dist(game.player,g);if(d<game.player.magnet){let a=angleTo(g,game.player);g.vx+=Math.cos(a)*900*dt;g.vy+=Math.sin(a)*900*dt}g.x+=g.vx*dt;g.y+=g.vy*dt;if(d<22){game.player.xpGain(g.val*(1+(meta.upgrades.reiatsu||0)*.12));game.gems.splice(game.gems.indexOf(g),1)}}
+ for(let i=game.pickups.length-1;i>=0;i--){let q=game.pickups[i];if(dist(q,game.player)<25){if(q.type==='heal')game.player.hp=Math.min(game.player.maxHp,game.player.hp+35);game.pickups.splice(i,1)}}
+ // projectiles
+ for(let i=game.projectiles.length-1;i>=0;i--){let q=game.projectiles[i];q.life-=dt;q.trail=(q.trail||[]);if(q.trail.length>12)q.trail.shift();q.trail.push({x:q.x,y:q.y});
+  q.pierced=q.pierced||new Set();
+  if(q.enemy){
+   if(dist(q,game.player)<q.r+game.player.r&&game.player.inv<=0){damagePlayer(q.dmg,q.x,q.y);q.life=0}
+  }else
+  if(q.orbit){let target=nearestEnemy(game.player,300);if(target){let a=angleTo(q,target);q.vx+=(Math.cos(a)*220-q.vx)*dt*3;q.vy+=(Math.sin(a)*220-q.vy)*dt*3}}
+  if(q.zigzag){q.a=(q.a||0)+dt*8;q.vx=Math.cos(q.a)*520;q.vy=Math.sin(q.a)*520}
+  q.x+=q.vx*dt;q.y+=q.vy*dt;
+  if(q.explode){for(const e of game.enemies){if(!q.hitIds?.has(e)&&dist(q,e)<q.r+e.r){q.hitIds=q.hitIds||new Set();q.hitIds.add(e);hurtEnemy(e,q.dmg,{dmgKey:q.dmgKey,color:q.color,slow:q.freeze});if(q.explode)explode(q.x,q.y,q.explode,q.dmg*.8)}}}
+  for(const e of game.enemies){if(q.life>0&&dist(q,e)<q.r+e.r&&!q.pierced.has(e)){hurtEnemy(e,q.dmg,{dmgKey:q.dmgKey,color:q.color,slow:q.freeze,burn:q.burn,poison:q.poison});q.pierced.add(e);if(q.pierce!==undefined&&q.pierce>0&&q.pierced.size<=q.pierce)continue;if(q.pen>0&&q.pierced.size<=q.pen)continue;if(q.explode)explode(q.x,q.y,q.explode,q.dmg*.7);q.life=0}}
+  if(q.life<=0||q.x<-100||q.x>W+100||q.y<-100||q.y>H+100)game.projectiles.splice(i,1)}
+ // enemies
+ for(let i=game.enemies.length-1;i>=0;i--){let e=game.enemies[i];if(e.dead){game.enemies.splice(i,1);continue}
+  e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);e.confused=Math.max(0,e.confused-dt);e.poison=Math.max(0,e.poison-dt);e.burn=Math.max(0,e.burn-dt);
+  if(e.poison>0)hurtEnemy(e,(2+game.time*.01)*dt,{poison:true,dmgKey:'Veneno',color:'#9eff64'});
+  if(e.burn>0)hurtEnemy(e,(5+game.time*.02)*dt,{burn:true,dmgKey:'Quema',color:'#ff8c48'});
+  let a=angleTo(e,game.player),spd=e.spd*(e.slow>0?.45:1);
+  if(e.ranged){let d=dist(e,game.player);if(d>230){e.vx=Math.cos(a)*spd;e.vy=Math.sin(a)*spd}else if(d<150){e.vx=-Math.cos(a)*spd;e.vy=-Math.sin(a)*spd}else{e.vx=e.vy=0}e.cd-=dt;if(e.cd<=0&&d<450){fireEnemy(e,a);e.cd=rand(1.8,3)}}else{e.vx=Math.cos(a)*spd*(e.confused>0?-1:1);e.vy=Math.sin(a)*spd*(e.confused>0?-1:1)}
+  if(e.boss){e.cd-=dt;if(e.cd<=0){bossTelegraph(e);e.cd=4}}
+  e.x+=e.vx*dt;e.y+=e.vy*dt;
+  if(dist(e,game.player)<e.r+game.player.r&&game.player.inv<=0){damagePlayer(e.dmg,e.x,e.y)}
+ }
+ // particles
+ for(let i=game.particles.length-1;i>=0;i--){let q=game.particles[i];q.life-=dt;if(q.life<=0)game.particles.splice(i,1)}
+ for(let i=game.damageTexts.length-1;i>=0;i--){let d=game.damageTexts[i];d.life-=dt;d.y-=35*dt;if(d.life<=0)game.damageTexts.splice(i,1)}
+ if(game.ultiTime>0){game.ultiTime-=dt;if(game.ultiTime<=0)game.screenTint=0}
+ game.shake=Math.max(0,game.shake-dt*30);game.flash=Math.max(0,game.flash-dt*2);game.screenTint=Math.max(0,game.screenTint-dt);
+ updateHUD();
+}
+function explode(x,y,r,dmg){game.shake=Math.max(game.shake,5);game.particles.push({type:'explosion',x,y,r,life:.32,max:.32});for(const e of game.enemies)if(dist(e,{x,y})<r)hurtEnemy(e,dmg,{dmgKey:'Explosión',burn:.8,color:'#ff9c56'})}
+function fireEnemy(e,a){fireProjectile(e.x,e.y,a,190,3,7,'#72d8bc',{dmg:e.dmg,dmgKey:'Quincy',enemy:true})}
+function bossTelegraph(e){game.particles.push({type:'warn',x:e.x,y:e.y,r:150,life:1.1,max:1.1});setTimeout(()=>{if(game&&game.enemies.includes(e)){game.shake=12;for(let i=0;i<16;i++){let a=i*Math.PI*2/16;fireProjectile(e.x,e.y,a,260,2,10,'#a96bff',{dmg:18,dmgKey:'Jefe',enemy:true})}}},700)}
+function damagePlayer(dmg,x,y){
+ const p=game.player;let actual=dmg*(1-p.armor);p.hp-=actual;p.inv=.7;game.shake=8;burst(p.x,p.y,'#ff6b79',8);if(p.hp<=0)die();
+}
+
+// === Shikai / Bankai / upgrades ===
+function openLevelMenu(){
+ if(!game||game.paused)return;game.paused=true;
+ el('levelScreen').classList.remove('hidden');el('levelTitle').textContent=`Nivel ${game.player.level} · Aumenta tu poder`;
+ const pool=levelCardsForRace(game.player.race);let choices=[];while(choices.length<3&&pool.length){let i=Math.floor(Math.random()*pool.length);choices.push(pool.splice(i,1)[0])}
+ let html='';for(const c of choices)html+=`<button class="card ${c.legendary?'legendary':''}" data-card="${c.id}"><div class="icon">${c.icon}</div><h3>${c.name}${c.lv?' · Nv. '+(c.lv+1):''}</h3><p>${c.desc}</p></button>`;
+ el('levelCards').innerHTML=html;
+ [...el('levelCards').querySelectorAll('[data-card]')].forEach(b=>b.onclick=()=>{applyCard(b.dataset.card);el('levelScreen').classList.add('hidden');game.paused=false;if(game.player.level===15&&!game.player.awakened&&game.player.race==='shinigami')openShikaiMenu();else if(game.player.level===35&&game.player.awakened)unlockBankai()});
+}
+function levelCardsForRace(race){
+ let cards=[];
+ if(race==='shinigami'){
+  cards=[
+   {id:'zanjutsu',icon:'斬',name:'Zanjutsu',lv:(game.player.weapons.zanjutsu?.lv||0)-1,desc:'Cortes más rápidos y de mayor área.',apply(){game.player.weapons.zanjutsu.lv++}},
+   {id:'barrage',icon:'一',name:'Barrage',lv:(game.player.weapons.barrage?.lv||0)-1,desc:'Ráfaga de cortes rápidos en cono frontal.',apply(){ensureWeapon('barrage')}},
+   {id:'byakurai',icon:'⚡',name:'Hadō #4 · Byakurai',lv:(game.player.weapons.byakurai?.lv||0)-1,desc:'Rayo perforante instantáneo con alto crítico.',apply(){ensureWeapon('byakurai')}},
+   {id:'shakkaho',icon:'◎',name:'Hadō #31 · Shakkahō',lv:(game.player.weapons.shakkaho?.lv||0)-1,desc:'Esfera de fuego que explota al impactar.',apply(){ensureWeapon('shakkaho')}},
+   {id:'raikoho',icon:'ϟ',name:'Hadō #63 · Raikōhō',lv:(game.player.weapons.raikoho?.lv||0)-1,desc:'Relámpago masivo que aturde brevemente.',apply(){ensureWeapon('raikoho')}},
+   {id:'kurohitsugi',icon:'▣',name:'Hadō #90 · Kurohitsugi',lv:(game.player.weapons.kurohitsugi?.lv||0)-1,desc:'Caja negra masiva; daño alto y control.',apply(){ensureWeapon('kurohitsugi')}},
+   {id:'goryutenmetsu',icon:'龍',name:'Hadō #99 · Goryūtenmetsu',lv:(game.player.weapons.goryutenmetsu?.lv||0)-1,desc:'Dragones espirituales que barren el campo.',apply(){ensureWeapon('goryutenmetsu')}},
+   {id:'rikujokoro',icon:'六',name:'Bakudō #61 · Rikujōkōrō',lv:(game.player.weapons.rikujokoro?.lv||0)-1,desc:'Seis haces inmovilizan y ralentizan élites.',apply(){ensureWeapon('rikujokoro')}}
+  ];
+  if(game.player.awakened){let z=ZANPAKUTO.find(z=>z.id===game.player.shikai.id);cards.push({id:z.id,legendary:true,icon:z.icon,name:z.abi+' · '+z.name,lv:game.player.shikai.lv-1,desc:z.desc+' · Mejora hasta nivel 5.',apply(){game.player.shikai.lv=Math.min(5,game.player.shikai.lv+1);if(game.player.weapons[z.id])game.player.weapons[z.id].lv=game.player.shikai.lv}})}
+ }else if(race==='hollow'){cards=[{id:'cero',icon:'◉',name:'Cero / Bala',desc:'Proyectil oscuro con explosión.',apply(){ensureWeapon('cero')}},{id:'regrowth',icon:'♥',name:'Sangre de Hollow',desc:'Robo de vida y regeneración.',apply(){game.player.regen+=.6;game.player.hp+=20}},{id:'ceroExplosion',icon:'✹',name:'Gran Rey Cero',desc:'Más área y daño.',apply(){game.player.area+=.18;ensureWeapon('cero')}}]}
+ else{cards=[{id:'reishi',icon:'➶',name:'Flecha Reishi',desc:'Cadencia alta y perforación.',apply(){ensureWeapon('reishi')}},{id:'crit',icon:'◆',name:'Ángulo Letal',desc:'Mucho crítico y velocidad.',apply(){game.player.crit+=.08}},{id:'rain',icon:'≋',name:'Lluvia Letzt',desc:'Más proyectiles a distancia.',apply(){game.player.projectile++}}]}
+ const passives=[{id:'damage',icon:'!',name:'Espíritu de Lucha',desc:'+18% daño',apply(){game.player.damage*=1.18}},
+ {id:'area',icon:'◎',name:'Presión de Campo',desc:'+20% área',apply(){game.player.area+=.2}},
+ {id:'cool',icon:'↻',name:'Sed de Reiatsu',desc:'-12% enfriamiento',apply(){game.player.coolMod*=.88}},
+ {id:'crit',icon:'✦',name:'Punto Vital',desc:'+7% crítico',apply(){game.player.crit+=.07}},
+ {id:'magnet',icon:'⊙',name:'Onda de atracción',desc:'Mayor imán de experiencia',apply(){game.player.magnet+=130}},
+ {id:'regen',icon:'♥',name:'Regeneración',desc:'+1.2 vida por segundo',apply(){game.player.regen+=1.2}},
+ {id:'multishot',icon:'⋮',name:'Proyectiles',desc:'+1 proyectil',apply(){game.player.projectile++}}];
+ return cards.concat(passives);
+}
+function ensureWeapon(id){if(!game.player.weapons[id])game.player.weapons[id]={lv:1,cd:rand(.2,1),type:id};else game.player.weapons[id].lv=Math.min(5,game.player.weapons[id].lv+1)}
+function applyCard(id){
+ for(const c of levelCardsForRace(game.player.race)){if(c.id===id){c.apply();updateIcons();return}}
+ const passives={'damage':()=>game.player.damage*=1.18,'area':()=>game.player.area+=.2,'cool':()=>game.player.coolMod*=.88,'crit':()=>game.player.crit+=.07,'magnet':()=>game.player.magnet+=130,'regen':()=>game.player.regen+=1.2,'multishot':()=>game.player.projectile++};if(passives[id]){passives[id]();game.player.passives[id]=(game.player.passives[id]||0)+1;updateIcons()}
+}
+function openShikaiMenu(){
+ if(!game||game.player.race!=='shinigami')return;game.paused=true;el('shikaiScreen').classList.remove('hidden');
+ let shuffled=[...ZANPAKUTO].sort(()=>Math.random()-.5).slice(0,12); // free selector
+ el('shikaiGrid').innerHTML=shuffled.map(z=>`<button class="card shikai-card" data-z="${z.id}" style="border-color:${z.hue}"><strong>${z.icon} ${z.name}</strong><small>${z.owner}</small><h3>${z.abi}</h3><p>${z.desc}</p></button>`).join('');
+ [...el('shikaiGrid').querySelectorAll('[data-z]')].forEach(b=>b.onclick=()=>{let z=ZANPAKUTO.find(x=>x.id===b.dataset.z);game.player.shikai={id:z.id,lv:1};game.player.awakened=true;game.player.damage*=1.18;game.player.crit+=.05;game.player.weapons[z.id]={lv:1,cd:1,type:z.id};el('shikaiScreen').classList.add('hidden');game.paused=false;banner('SHIKAI · '+z.name,'#'+z.hue.replace('#',''));game.shake=12;if(game.player.level>=35)unlockBankai()});
+}
+function unlockBankai(){game.bankaiUnlocked=true;game.player.ultiMax=100;banner('BANKAI DESBLOQUEADO · '+BANKAI[game.player.shikai.id].name)}
+function bankaiEffect(id){
+ const p=game.player;
+ if(id==='zangetsu'){for(let i=0;i<24;i++)setTimeout(()=>{if(game&&game.running)getsuga(5)},i*70)}
+ if(id==='senbonzakura'){for(let i=0;i<80;i++){let a=i*Math.PI*2/80,r=rand(30,360);fireProjectile(p.x,p.y,a,rand(180,500),4,7,'#ff9bd1',{dmg:30*p.damage,dmgKey:'Senbonzakura Kageyoshi',homing:true,pen:99})}}
+ if(id==='hyourinmaru'){for(const e of game.enemies){hurtEnemy(e,55*p.damage,{dmgKey:'Daiguren Hyōrinmaru',freeze:6,color:'#9ee8ff'})};game.particles.push({type:'snow',life:3,max:3})}
+ if(id==='kyoka'){for(const e of game.enemies){e.confused=8;e.slow=8;p.crit+=.2}}
+ if(id==='zabimaru'){for(let i=0;i<8;i++)setTimeout(()=>zabimaru(5),i*130)}
+ if(id==='shinso'){for(let i=0;i<5;i++)setTimeout(()=>shinso(5),i*180)}
+ if(id==='nozarashi'){for(let i=0;i<5;i++)setTimeout(()=>nozarashi(5),i*250)}
+ if(id==='ashisogi'){for(let i=0;i<12;i++)toxicCloud(5,p.x+rand(-220,220),p.y+rand(-220,220))}
+ if(id==='benihime'){for(let i=0;i<8;i++)setTimeout(()=>benihime(5),i*160);p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.3)}
+ if(id==='suzumebachi'){for(const e of game.enemies)if(e.elite||e.boss)hurtEnemy(e,180*p.damage,{dmgKey:'Jakuhō Raikōben',suzumebachi:true,color:'#bf65ff'});else hurtEnemy(e,9999*p.damage,{dmgKey:'Jakuhō Raikōben',color:'#bf65ff'})}
+ if(id==='ryujin'){for(const e of game.enemies){hurtEnemy(e,100*p.damage,{dmgKey:'Zanka no Tachi',burn:5,color:'#ff8d20'})};p.inv=3}
+ if(id==='sakanade'){for(const e of game.enemies){e.confused=8;e.defense=.35}}
+}
+function hollowUlti(){for(let i=0;i<18;i++)setTimeout(()=>cero(5),i*80);game.player.regen+=4}
+function quincyUlti(){for(let i=0;i<30;i++)setTimeout(()=>reishi(5),i*55);game.player.projectile+=3;game.player.speed*=1.35}
+
+// === Feedback / rendering ===
+function burst(x,y,color,n=8){for(let i=0;i<n;i++)game.particles.push({type:'spark',x,y,vx:rand(-180,180),vy:rand(-180,180),life:rand(.2,.55),max:.55,color})}
+function addDamageText(x,y,text,color,crit){game.damageTexts.push({x,y,text,color,life:crit?1:0.72,crit})}
+function flash(x,y){game.flash=.3}
+function banner(text){let b=el('banner'),t=el('bannerText');t.innerHTML=text;b.classList.remove('banner-on');void b.offsetWidth;b.classList.add('banner-on')}
+function render(){
+ if(!game)return;
+ ctx.save();if(game.shake>0)ctx.translate(rand(-game.shake,game.shake),rand(-game.shake,game.shake));
+ drawBackground();
+ for(const g of game.gems){ctx.fillStyle='#77dfff';ctx.shadowBlur=12;ctx.shadowColor='#77dfff';ctx.beginPath();ctx.moveTo(g.x,g.y-7);ctx.lineTo(g.x+5,g.y);ctx.lineTo(g.x,g.y+7);ctx.lineTo(g.x-5,g.y);ctx.fill()}
+ for(const q of game.pickups){ctx.fillStyle='#82ffb1';ctx.shadowBlur=15;ctx.beginPath();ctx.arc(q.x,q.y,8,0,Math.PI*2);ctx.fill()}
+ drawProjectiles();drawParticles();drawEnemies();drawPlayer();
+ for(const d of game.damageTexts){ctx.globalAlpha=Math.max(0,d.life*1.5);ctx.fillStyle=d.color;ctx.font=`${d.crit?'900 19':'700 14'}px Segoe UI`;ctx.shadowBlur=d.crit?12:5;ctx.shadowColor=d.color;ctx.fillText(d.text,d.x,d.y);ctx.globalAlpha=1}
+ ctx.restore();
+ if(game.flash>0){ctx.fillStyle=`rgba(255,245,220,${game.flash*.32})`;ctx.fillRect(0,0,W,H)}
+ if(game.screenTint>0){ctx.fillStyle=`rgba(130,190,255,${Math.min(.18,game.screenTint*.06)})`;ctx.fillRect(0,0,W,H)}
+ ctx.shadowBlur=0;
+}
+function drawBackground(){
+ ctx.fillStyle='#080d20';ctx.fillRect(-30,-30,W+60,H+60);
+ let offset=(game.time*8)%70;
+ ctx.strokeStyle='rgba(99,145,190,.055)';ctx.lineWidth=1;
+ for(let x=-70+offset;x<W+70;x+=70){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=-70+offset*.6;y<H+70;y+=70){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ ctx.fillStyle='rgba(165,210,255,.14)';
+ for(let i=0;i<28;i++){let x=(i*137+game.time*7*(i%3+1)*.08)%W,y=(i*83-game.time*(5+i%5))%H;if(y<0)y+=H;ctx.beginPath();ctx.arc(x,y,1+i%2,0,Math.PI*2);ctx.fill()}
+}
+function drawPlayer(){
+ const p=game.player,a=getAim();
+ ctx.save();ctx.translate(p.x,p.y);
+ if(game.ultiTime>0){ctx.strokeStyle=game.player.shikai&&BANKAI[game.player.shikai.id]?BANKAI[game.player.shikai.id].hue:'#7ccaff';ctx.lineWidth=5;ctx.shadowBlur=28;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.arc(0,0,34+Math.sin(game.time*8)*4,0,Math.PI*2);ctx.stroke()}
+ ctx.rotate(a);
+ ctx.shadowBlur=15;ctx.shadowColor=p.race==='hollow'?'#8e5cff':p.race==='quincy'?'#55dcc4':'#83bfff';
+ ctx.fillStyle=p.race==='hollow'?'#cfd0de':'#111a35';ctx.beginPath();ctx.moveTo(-12,-12);ctx.lineTo(12,-8);ctx.lineTo(14,9);ctx.lineTo(-11,13);ctx.closePath();ctx.fill();
+ ctx.fillStyle=p.race==='quincy'?'#e6fff7':'#ecf3ff';ctx.beginPath();ctx.arc(3,-2,9,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#e6edf7';ctx.fillRect(8,-3,28,5);ctx.fillStyle='#adbacb';ctx.fillRect(34,-5,5,9);
+ ctx.restore();
+}
+function drawEnemies(){
+ for(const e of game.enemies){
+  ctx.save();ctx.translate(e.x,e.y);ctx.shadowBlur=e.boss?26:e.elite?14:0;ctx.shadowColor=e.hue;
+  if(e.boss||e.elite){ctx.strokeStyle=e.confused>0?'#b49aff':'rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,e.r+7,0,Math.PI*2);ctx.stroke()}
+  ctx.fillStyle=e.hit>0?'#fff':e.hue;ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(-e.r*.8,-e.r*.55);ctx.lineTo(-e.r*.2,-e.r*.85);ctx.lineTo(-e.r*.5,-e.r*.15);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(e.r*.8,-e.r*.55);ctx.lineTo(e.r*.2,-e.r*.85);ctx.lineTo(e.r*.5,-e.r*.15);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#05070d';ctx.beginPath();ctx.ellipse(0,e.r*.2,e.r*.24,e.r*.38,0,0,Math.PI*2);ctx.fill();
+  if(e.mark>0){ctx.fillStyle='#d65cff';ctx.beginPath();ctx.arc(e.r*.5,-e.r*.7,4,0,Math.PI*2);ctx.fill()}
+  ctx.restore();
+  if(e.hp<e.maxHp){ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2,4);ctx.fillStyle=e.boss?'#ff8f65':'#82cfff';ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2*(e.hp/e.maxHp),4)}
+ }
+}
+function drawProjectiles(){
+ for(const q of game.projectiles){ctx.save();ctx.shadowBlur=12;ctx.shadowColor=q.color;ctx.fillStyle=q.color;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill();if(q.trail)for(let i=0;i<q.trail.length;i++){ctx.globalAlpha=i/q.trail.length*.18;ctx.beginPath();ctx.arc(q.trail[i].x,q.trail[i].y,q.r*.7,0,Math.PI*2);ctx.fill()}ctx.restore()}
+}
+function drawParticles(){
+ for(const q of game.particles){
+  let alpha=Math.max(0,q.life/(q.max||1));
+  ctx.save();ctx.globalAlpha=alpha;
+  if(q.type==='spark'){q.x+=q.vx*(1/60);q.y+=q.vy*(1/60);ctx.fillStyle=q.color;ctx.shadowBlur=8;ctx.shadowColor=q.color;ctx.beginPath();ctx.arc(q.x,q.y,2,0,Math.PI*2);ctx.fill()}
+  else if(q.type==='slash'){ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.strokeStyle=q.color;ctx.lineWidth=8;ctx.shadowBlur=18;ctx.shadowColor=q.color;ctx.beginPath();ctx.arc(0,0,q.range,-.52,.52);ctx.stroke()}
+  else if(q.type==='beam'){ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.fillStyle=q.color;ctx.shadowBlur=25;ctx.shadowColor=q.color;ctx.fillRect(0,-q.width/2,Math.max(W,H)*1.2,q.width)}
+  else if(q.type==='box'){ctx.strokeStyle='#8f74c9';ctx.lineWidth=6;ctx.shadowBlur=20;ctx.shadowColor='#000';ctx.strokeRect(q.x-q.r*.55,q.y-q.r*.55,q.r*1.1,q.r*1.1)}
+  else if(q.type==='riku'){ctx.strokeStyle='#cdf0ff';ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<6;i++){let a=i*Math.PI/3;ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+Math.cos(a)*q.r,q.y+Math.sin(a)*q.r)}ctx.stroke()}
+  else if(q.type==='line'){ctx.strokeStyle=q.color;ctx.lineWidth=5;ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(q.x1,q.y1);ctx.lineTo(q.x2,q.y2);ctx.stroke()}
+  else if(q.type==='toxic'){ctx.fillStyle='#78a83f';ctx.shadowBlur=18;ctx.shadowColor='#9cff50';ctx.beginPath();ctx.arc(q.x,q.y,q.r*(.8+Math.sin(game.time*4)*.15),0,Math.PI*2);ctx.fill();for(const e of game.enemies)if(dist(e,q)<q.r)hurtEnemy(e,(5+q.lv*2)*pAt()*.016,{poison:true,dmgKey:'Ashisogi Jizō',color:'#a6ff65'})}
+  else if(q.type==='explosion'){ctx.fillStyle='#ffb172';ctx.shadowBlur=25;ctx.shadowColor='#ff6a38';ctx.beginPath();ctx.arc(q.x,q.y,q.r*(1-alpha*.7),0,Math.PI*2);ctx.fill()}
+  else if(q.type==='warn'){ctx.strokeStyle='#ff7c74';ctx.lineWidth=4;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(q.x,q.y,q.r*(.5+alpha*.5),0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+  ctx.restore()
+ }
+}
+function updateHUD(){
+ let p=game.player,time=Math.floor(game.time);el('hpBar').style.width=(100*p.hp/p.maxHp)+'%';el('reiBar').style.width=(p.ultimate/p.ultiMax*100)+'%';el('reiBarWrap').classList.toggle('ulti-ready',p.ultimate>=p.ultiMax&&p.level>=35);
+ el('time').textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0');el('kills').textContent=p.kills+' bajas';el('level').textContent='Lv. '+p.level;el('levelText').textContent=p.level===15&&!p.awakened?'¡Alcanza el Shikai!':p.level===35?'¡Shikai disponible para Ultimación!':'';
+ el('ultiStatus').textContent=p.level<35?'NIV. 35':p.ultimate>=p.ultiMax?'LISTO':'VACÍO';
+ el('ultiBtn').classList.toggle('ready',p.ultimate>=p.ultiMax&&p.level>=35&&p.awakened);
+}
+function updateIcons(){
+ if(!game)return;let arr=[];for(const [id,w]of Object.entries(game.player.weapons)){arr.push(`<div class="icon-chip" title="${id} Nv.${w.lv}">${weaponIcon(id)}</div>`)}for(const id of Object.keys(game.player.passives))arr.push(`<div class="icon-chip" title="${id}">✦</div>`);el('icons').innerHTML=arr.join('');
+}
+function weaponIcon(id){return {zanjutsu:'斬',barrage:'一',byakurai:'⚡',shakkaho:'◎',raikoho:'ϟ',kurohitsugi:'▣',goryutenmetsu:'龍',rikujokoro:'六',cero:'◉',reishi:'➶',zangetsu:'◢',senbonzakura:'✿',hyourinmaru:'❄',kyoka:'◉',zabimaru:'⌁',shinso:'➤',nozarashi:'⚔',ashisogi:'☣',benihime:'◈',suzumebachi:'♠',ryujin:'♨',sakanade:'↶'}[id]||'•'}
+function renderBuild(){
+ if(!game)return;const p=game.player,b=[];
+ b.push('<h3>Armas / técnicas</h3><div class="shop-grid">'+Object.entries(p.weapons).map(([id,w])=>`<div class="shop-row"><span>${weaponIcon(id)} ${id}</span><b>Nv. ${w.lv}</b></div>`).join('')+'</div>');
+ b.push('<h3>Pasivas</h3><div class="shop-grid">'+Object.entries(p.passives).map(([id,n])=>`<div class="shop-row"><span>✦ ${id}</span><b>Nv. ${n}</b></div>`).join('')+'</div>');
+ if(p.shikai)b.push(`<h3>Shikai: ${ZANPAKUTO.find(z=>z.id===p.shikai.id).name}</h3><p>${p.shikai.lv}/5 · ${BANKAI[p.shikai.id].name}</p>`);
+ b.push('<h3>Recetas orientativas</h3><p><b>Burst Crítico</b>: Hadō + Punto Vital + Espíritu de Lucha · <b>Control</b>: Rikujōkōrō + Kyōka Suigetsu/Sakanade · <b>Sustain</b>: Benihime/Ashisogi Jizō + Regeneración.</p>');
+ el('buildInfo').innerHTML=b.join('');
+}
+
+// === Metaprogression ===
+function die(){
+ if(!game)return;game.running=false;game.paused=true;el('hud').classList.add('hidden');
+ const p=game.player,earned=Math.max(1,Math.floor(p.kills/12)+Math.floor(game.time/40));meta.fragments+=earned;saveMeta();
+ const dmg=Object.entries(game.weaponDamage).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,v])=>`<div><b>${n}</b><br>${Math.round(v)} daño</div>`).join('');
+ el('summary').innerHTML=`<div><b>Tiempo</b><br>${Math.floor(game.time/60)}:${String(Math.floor(game.time%60)).padStart(2,'0')}</div><div><b>Bajas</b><br>${p.kills}</div><div><b>Nivel</b><br>${p.level}</div><div><b>Fragmentos ganados</b><br>+${earned}</div><div><b>Raza</b><br>${p.race}</div><div><b>Daño más alto</b><br>${dmg}</div>`;
+ el('deathScreen').classList.remove('hidden');
+}
+function saveMeta(){localStorage.setItem(METAKEY,JSON.stringify(meta))}
+function openShop(){
+ el('raceScreen').classList.toggle('hidden',!!game);el('deathScreen').classList.add('hidden');el('shopScreen').classList.remove('hidden');
+ el('fragmentsShop').textContent=meta.fragments;
+ el('shopGrid').innerHTML=upgradeDefs.map(([id,name,cost,desc])=>{let lv=meta.upgrades[id]||0,price=cost*(lv+1);return `<div class="shop-row"><span><b>${name}</b><br><small>${desc}</small><br>Nv. ${lv}</span><button data-up="${id}" data-price="${price}" ${meta.fragments<price?'disabled':''}>${price}</button></div>`}).join('');
+ [...el('shopGrid').querySelectorAll('[data-up]')].forEach(b=>b.onclick=()=>{let cost=+b.dataset.price,id=b.dataset.up;if(meta.fragments>=cost){meta.fragments-=cost;meta.upgrades[id]=(meta.upgrades[id]||0)+1;saveMeta();openShop()}});
+}
+el('openShop').onclick=openShop;el('shopFromDeath').onclick=openShop;el('closeShop').onclick=()=>{el('shopScreen').classList.add('hidden');if(game&&!game.running)el('deathScreen').classList.remove('hidden');else el('raceScreen').classList.remove('hidden')};
+el('refundShop').onclick=()=>{let refund=0;for(const [id,name,cost]of upgradeDefs){let lv=meta.upgrades[id]||0;for(let n=0;n<lv;n++)refund+=cost*(n+1)}meta.fragments+=refund;meta.upgrades={};saveMeta();openShop()};
+el('retryBtn').onclick=()=>{el('deathScreen').classList.add('hidden');el('raceScreen').classList.remove('hidden')};
+el('pauseBtn').onclick=togglePause;el('resumeBtn').onclick=togglePause;el('manualToggle').onclick=()=>{manualAim=!manualAim;el('manualToggle').textContent='Apuntado: '+(manualAim?'MANUAL':'AUTO')};
+el('ultiBtn').onclick=activateUlti;
+[...document.querySelectorAll('[data-race]')].forEach(b=>b.onclick=()=>newGame(b.dataset.race));
+setInterval(()=>{if(meta)el('fragmentsTop').textContent='Fragmentos: '+meta.fragments},500);
+
+// prevent accidental scrolling
+document.addEventListener('contextmenu',e=>e.preventDefault());
+</script>
+</body>
+</html>
