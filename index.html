@@ -31,6 +31,10 @@ button:hover{transform:translateY(-2px);border-color:#95ceff;box-shadow:0 8px 25
 #bossHudName{font-size:13px;font-weight:900;letter-spacing:.08em;color:#ffe2a6}
 #bossHpTrack{height:10px;margin-top:4px;border:1px solid rgba(255,210,160,.35);border-radius:20px;background:rgba(20,5,12,.88);overflow:hidden}
 #bossHpFill{height:100%;width:100%;background:linear-gradient(90deg,#9a1d3b,#ff7b6b);transition:width .18s linear}
+#touchControls{position:absolute;left:0;right:0;bottom:0;height:0;display:none;pointer-events:none}
+#joystick{position:absolute;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(156,199,255,.32);background:rgba(8,13,28,.42);pointer-events:auto;touch-action:none}
+#joystickKnob{position:absolute;left:42px;top:42px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(201,227,255,.72);background:rgba(113,199,255,.28);box-shadow:0 0 18px rgba(113,199,255,.18)}
+#touchUlti{position:absolute;right:18px;bottom:18px;width:96px;height:96px;border-radius:50%;border:2px solid #6dbfff;background:radial-gradient(circle,#173b77 10%,#071127 70%);color:#eaf4ff;font-weight:900;pointer-events:auto;touch-action:none}
 .top-actions{display:flex;justify-content:center;gap:12px;margin-top:16px}
 .level-panel{width:min(760px,92vw)}.level-panel h2{text-align:center}.level-panel .card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .shikai-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -40,7 +44,18 @@ button:hover{transform:translateY(-2px);border-color:#95ceff;box-shadow:0 8px 25
 .toast{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:10px;background:rgba(4,8,20,.84);border:1px solid rgba(160,210,255,.3);opacity:0;transition:.25s}.toast.show{opacity:1}
 .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.summary-grid div{padding:12px;border-radius:10px;background:rgba(255,255,255,.04)}
 .shop-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.1);padding:10px;border-radius:10px;background:rgba(255,255,255,.025)}.shop-row span{flex:1}
-@media(max-width:760px){.race-grid,.card-grid,.shop-grid,.summary-grid{grid-template-columns:1fr}.panel{padding:16px}.race-card{min-height:unset}.bars{width:58vw}.icon-chip{width:36px;height:36px}}
+@media(max-width:760px),(pointer:coarse){
+ .race-grid,.card-grid,.shop-grid,.summary-grid{grid-template-columns:1fr}
+ .panel{padding:16px;max-height:96vh}
+ .race-card{min-height:unset}
+ .bars{width:52vw}
+ .icon-chip{width:34px;height:34px}
+ #touchControls{display:none}
+ #ultiBtn{display:none}
+ #pauseBtn{min-width:54px;min-height:44px}
+ .card{min-height:140px}
+ button{touch-action:manipulation}
+}
 </style>
 </head>
 <body>
@@ -57,6 +72,10 @@ button:hover{transform:translateY(-2px);border-color:#95ceff;box-shadow:0 8px 25
   <div id="bossHud"><div id="bossHudName"></div><div id="bossHpTrack"><div id="bossHpFill"></div></div></div>
   <div id="icons"></div>
   <button id="ultiBtn">ULTI<br><span id="ultiStatus">VACÍO</span></button>
+</div>
+<div id="touchControls">
+  <div id="joystick"><div id="joystickKnob"></div></div>
+  <button id="touchUlti">ULTI</button>
 </div>
 <div id="banner"><div id="bannerText"></div></div>
 <div id="toast" class="toast"></div>
@@ -127,6 +146,7 @@ function getSkillStats(skillId,level=1,passives={},isEvolved=false){
  return{id:skillId,level:lvl,isEvolved,cd,dmg,width,range,canEvolve:!isEvolved&&lvl>=base.maxLevel&&Boolean(passives[base.evolution.passiveReq]),evolution:base.evolution};
 }
 let game=null,keys={},manualAim=false,mouse={x:W/2,y:H/2};
+let touchMove={x:0,y:0,active:false},touchAim={active:false,x:W/2,y:H/2};
 addEventListener('keydown',e=>{
  keys[e.key.toLowerCase()]=true;
  if(e.key===' '){e.preventEvent?.();activateUlti()}
@@ -194,6 +214,7 @@ function newGame(race){
    shikaiSelected:race==='shinigami'?false:true,wave:1,zone:'seireitei',zoneTransition:0,zonePulse:0,
    bossCycle:0,nextBossAt:300,globalMagnetUntil:0};
  el('raceScreen').classList.add('hidden');el('deathScreen').classList.add('hidden');el('shopScreen').classList.add('hidden');el('hud').classList.remove('hidden');
+ el('touchControls').style.display=matchMedia('(max-width:760px),(pointer:coarse)').matches?'block':'none';
  updateIcons();
  requestAnimationFrame(loop);
 }
@@ -282,6 +303,7 @@ function updatePlayer(dt){
  const p=game.player;if(p.inv>0)p.inv-=dt;p.regen&&game.ultiTime>0;
  p.hp=Math.min(p.maxHp,p.hp+p.regen*dt);
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ dx+=touchMove.x;dy+=touchMove.y;
  if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;p.x+=dx*p.speed*dt;p.y+=dy*p.speed*dt;p.facing={x:dx,y:dy}}
  if(p.trails.length>80)p.trails.shift();p.trails.push({x:p.x,y:p.y,life:.25});
  updateWeapons(dt);
@@ -299,6 +321,7 @@ function updateWeapons(dt){
 }
 function getAim(){
  const p=game.player;let e=nearestEnemy(p,W*0.9);
+ if(touchAim.active){return Math.atan2(touchAim.y-p.y,touchAim.x-p.x)}
  if(!manualAim&&e)return angleTo(p,e);
  let mx=p.x+(mouse.x-W/2),my=p.y+(mouse.y-H/2);
  return Math.atan2(my-p.y,mx-p.x);
@@ -622,7 +645,7 @@ function drawPlayer(){
  }
  if(game.ultiTime>0){ctx.strokeStyle=game.player.shikai&&BANKAI[game.player.shikai.id]?BANKAI[game.player.shikai.id].hue:'#7ccaff';ctx.lineWidth=5;ctx.shadowBlur=28;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.arc(0,0,34+Math.sin(game.time*8)*4,0,Math.PI*2);ctx.stroke()}
  ctx.rotate(a);
- const moving=(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowleft||keys.arrowdown||keys.arrowright);
+ const moving=(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowleft||keys.arrowdown||keys.arrowright||touchMove.active);
  const sway=moving?Math.sin(game.time*10)*4:Math.sin(game.time*2)*1.2;
  ctx.fillStyle=p.race==='hollow'?'#5b3d78':p.race==='quincy'?'#dceeff':'#11182b';
  ctx.beginPath();ctx.moveTo(-9,-13);ctx.quadraticCurveTo(-26-sway,-5,-19,18);ctx.lineTo(-7,13);ctx.lineTo(11,13);ctx.quadraticCurveTo(28+sway,5,13,-13);ctx.closePath();ctx.fill();
@@ -719,6 +742,7 @@ function renderBuild(){
 // === Metaprogression ===
 function die(){
  if(!game)return;game.running=false;game.paused=true;el('hud').classList.add('hidden');
+ el('touchControls').style.display='none';
  const p=game.player,earned=Math.max(1,Math.floor(p.kills/12)+Math.floor(game.time/40));meta.fragments+=earned;saveMeta();
  const dmg=Object.entries(game.weaponDamage).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,v])=>`<div><b>${n}</b><br>${Math.round(v)} daño</div>`).join('');
  el('summary').innerHTML=`<div><b>Tiempo</b><br>${Math.floor(game.time/60)}:${String(Math.floor(game.time%60)).padStart(2,'0')}</div><div><b>Bajas</b><br>${p.kills}</div><div><b>Nivel</b><br>${p.level}</div><div><b>Fragmentos ganados</b><br>+${earned}</div><div><b>Raza</b><br>${p.race}</div><div><b>Daño más alto</b><br>${dmg}</div>`;
@@ -736,6 +760,31 @@ el('refundShop').onclick=()=>{let refund=0;for(const [id,name,cost]of upgradeDef
 el('retryBtn').onclick=()=>{el('deathScreen').classList.add('hidden');el('raceScreen').classList.remove('hidden')};
 el('pauseBtn').onclick=togglePause;el('resumeBtn').onclick=togglePause;el('manualToggle').onclick=()=>{manualAim=!manualAim;el('manualToggle').textContent='Apuntado: '+(manualAim?'MANUAL':'AUTO')};
 el('ultiBtn').onclick=activateUlti;
+el('touchUlti').onclick=activateUlti;
+const joystick=el('joystick'),joystickKnob=el('joystickKnob');
+function updateJoystick(e){
+ const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=r.width*.32,len=Math.hypot(dx,dy)||1;
+ if(len>max){dx=dx/len*max;dy=dy/len*max}
+ joystickKnob.style.transform=`translate(${dx}px,${dy}px)`;
+ touchMove.x=Math.abs(dx)<5?0:dx/max;touchMove.y=Math.abs(dy)<5?0:dy/max;touchMove.active=touchMove.x!==0||touchMove.y!==0;
+}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joystick.setPointerCapture(e.pointerId);touchMove.active=true;updateJoystick(e)});
+joystick.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touchMove.active){e.preventDefault();updateJoystick(e)}});
+function resetJoystick(){touchMove.x=0;touchMove.y=0;touchMove.active=false;joystickKnob.style.transform='translate(0,0)'}
+joystick.addEventListener('pointerup',resetJoystick);joystick.addEventListener('pointercancel',resetJoystick);
+canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'){
+  e.preventDefault();touchAim.active=true;
+  if(game){touchAim.x=game.player.x+(e.offsetX-W/2);touchAim.y=game.player.y+(e.offsetY-H/2)}
+ }
+});
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'&&touchAim.active&&game){e.preventDefault();touchAim.x=game.player.x+(e.offsetX-W/2);touchAim.y=game.player.y+(e.offsetY-H/2)}
+});
+canvas.addEventListener('pointerup',()=>{touchAim.active=false});
+canvas.addEventListener('pointercancel',()=>{touchAim.active=false});
 [...document.querySelectorAll('[data-race]')].forEach(b=>b.onclick=()=>newGame(b.dataset.race));
 setInterval(()=>{if(meta)el('fragmentsTop').textContent='Fragmentos: '+meta.fragments},500);
 
